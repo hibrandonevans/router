@@ -82,9 +82,13 @@ export const Match = (props: { matchId: string }) => {
               router.options.notFoundRoute?.options.component)
             : route().options.notFoundComponent
 
+        // Hide suspense fallback on server for both ssr=false and ssr='data-only'
         const resolvedNoSsr =
           currentMatchState().ssr === false ||
           currentMatchState().ssr === 'data-only'
+
+        // Only ssr=false means the component renders client-only (data not loaded on server)
+        const resolvedClientOnlyComponent = currentMatchState().ssr === false
 
         const ResolvedSuspenseBoundary = () => Solid.Suspense
 
@@ -159,7 +163,7 @@ export const Match = (props: { matchId: string }) => {
                     }}
                   >
                     <Solid.Switch>
-                      <Solid.Match when={resolvedNoSsr}>
+                      <Solid.Match when={resolvedClientOnlyComponent}>
                         <Solid.Show
                           when={!(isServer ?? router.isServer)}
                           fallback={
@@ -169,7 +173,7 @@ export const Match = (props: { matchId: string }) => {
                           <MatchInner />
                         </Solid.Show>
                       </Solid.Match>
-                      <Solid.Match when={!resolvedNoSsr}>
+                      <Solid.Match when={!resolvedClientOnlyComponent}>
                         <MatchInner />
                       </Solid.Match>
                     </Solid.Switch>
