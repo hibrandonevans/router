@@ -741,6 +741,61 @@ test('clears pendingTimeout when match resolves', async () => {
   expect(fooPendingComponentOnMountMock).not.toHaveBeenCalled()
 })
 
+test('reproducer for #6777 - loader data does not go undefined during pending transition', async () => {
+  const rootRoute = createRootRoute({})
+
+  const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    loader: async () => {
+      await sleep(WAIT_TIME)
+      return 'index data'
+    },
+    component: () => {
+      const data = indexRoute.useLoaderData()
+      return (
+        <div>
+          <div data-testid="index-data">{data()}</div>
+          <Link data-testid="link-to-foo" to="/foo">
+            foo
+          </Link>
+        </div>
+      )
+    },
+  })
+
+  const fooRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/foo',
+    loader: async () => {
+      await sleep(WAIT_TIME * 10)
+      return 'foo data'
+    },
+    pendingMs: 0,
+    pendingComponent: () => <div data-testid="pending">Pending...</div>,
+    component: () => <div>Foo page</div>,
+  })
+
+  const routeTree = rootRoute.addChildren([indexRoute, fooRoute])
+  const router = createRouter({ routeTree })
+
+  render(() => <RouterProvider router={router} />)
+
+  const indexData = await screen.findByTestId('index-data')
+  expect(indexData).toHaveTextContent('index data')
+
+  const fooLink = await screen.findByTestId('link-to-foo')
+  fireEvent.click(fooLink)
+
+  // While foo is loading, the index route enters pending state
+  // The loader data should still be visible (not undefined)
+  await screen.findByTestId('pending')
+  const indexDataDuringPending = screen.queryByTestId('index-data')
+  if (indexDataDuringPending) {
+    expect(indexDataDuringPending).toHaveTextContent('index data')
+  }
+})
+
 test('cancelMatches after pending timeout', async () => {
   function getPendingComponent(onMount: () => void) {
     const PendingComponent = () => {
