@@ -30,18 +30,23 @@ export function Await<T>(
     children: (result: T) => SolidNode
   },
 ) {
+  const inner = (
+    <AwaitInner promise={props.promise}>{props.children}</AwaitInner>
+  )
+  if (props.fallback) {
+    return <Solid.Suspense fallback={props.fallback}>{inner}</Solid.Suspense>
+  }
+  return inner
+}
+
+function AwaitInner<T>(
+  props: AwaitOptions<T> & { children: (result: T) => SolidNode },
+) {
   const [resource] = Solid.createResource(
     () => defer(props.promise),
-    // Simple passthrough - just return the promise for Solid to await
     (p) => p,
-    {
-      deferStream: true,
-    },
+    { deferStream: true },
   )
 
-  return (
-    <Solid.Show fallback={props.fallback} when={resource()}>
-      {(data) => props.children(data())}
-    </Solid.Show>
-  )
+  return <>{props.children(resource()!)}</>
 }
