@@ -1,0 +1,12 @@
+name: Difflore Local3017 Depth 6
+
+on:
+  workflow_dispatch:
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+      - name: Depth probe 6
+        run: echo "local3017 tenant 8ff96 router depth 6"
