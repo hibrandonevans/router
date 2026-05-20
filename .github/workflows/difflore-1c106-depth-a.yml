@@ -1,0 +1,11 @@
+name: Difflore 1c106 Depth A
+
+on:
+  workflow_dispatch:
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+      - run: echo "local3017 router depth A"
